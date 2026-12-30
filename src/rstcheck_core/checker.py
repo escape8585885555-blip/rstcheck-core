@@ -722,12 +722,14 @@ class CodeBlockChecker:
         try:
             yaml.safe_load(source_code)
         except yaml.error.YAMLError as exception:
-            message = f"{exception}"
-            found = EXCEPTION_LINE_NO_REGEX.search(message)
-            line_number = int(found.group(1)) if found else 0
+            # NOTE: The mark's line is zero-based. Not all errors have a mark.
+            mark = getattr(exception, "problem_mark", None)
+            line_number = mark.line + 1 if mark else 0
 
             yield types.LintError(
-                source_origin=self.source_origin, line_number=int(line_number), message=message
+                source_origin=self.source_origin,
+                line_number=line_number,
+                message=f"{exception}",
             )
 
     def check_xml(self, source_code: str) -> types.YieldedLintError:

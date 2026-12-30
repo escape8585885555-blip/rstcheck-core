@@ -740,6 +740,18 @@ spam: ham
 
         assert len(result) == 1
         assert "mapping values are not allowed here" in result[0]["message"]
+        assert result[0]["line_number"] == 3
+
+    @staticmethod
+    @pytest.mark.skipif(checker.yaml_imported is False, reason="Requires pyyaml to be installed")
+    def test_check_yaml_returns_error_without_line_number() -> None:
+        """Test ``check_yaml`` handles errors which do not have a line number."""
+        cb_checker = checker.CodeBlockChecker("<string>")
+
+        result = list(cb_checker.check_yaml("spam: \x01"))
+
+        assert len(result) == 1
+        assert result[0]["line_number"] == 0
 
     @staticmethod
     def test_check_xml_returns_none_on_ok_code_block() -> None:
