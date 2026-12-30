@@ -368,3 +368,18 @@ class TestInlineFlowControlComments:
         assert len(result) == 1
         err_msgs = "  ".join([e["message"] for e in result])
         assert len(re.findall(r"'\(' was never closed", err_msgs)) == 1
+
+
+def test_docutils_directives_are_not_ignored_in_nested_rst(tmp_path: pathlib.Path) -> None:
+    """Test docutils' directives used before a nested rst code block still work inside of it."""
+    definition = ".. |name| unicode:: 0xA9\n\n{indent}Use |name| here.\n"
+    test_file = tmp_path / "test.rst"
+    test_file.write_text(
+        definition.format(indent="")
+        + "\n.. code-block:: rst\n\n   "
+        + definition.format(indent="   ")
+    )
+
+    result = checker.check_file(test_file, config.RstcheckConfig())
+
+    assert not result
