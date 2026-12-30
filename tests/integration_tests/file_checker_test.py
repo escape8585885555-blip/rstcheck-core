@@ -368,3 +368,15 @@ class TestInlineFlowControlComments:
         assert len(result) == 1
         err_msgs = "  ".join([e["message"] for e in result])
         assert len(re.findall(r"'\(' was never closed", err_msgs)) == 1
+
+
+@pytest.mark.parametrize("text", [":custom-role:`text`", "before :custom-role:`text`"])
+def test_substitution_with_ignored_role(text: str, tmp_path: pathlib.Path) -> None:
+    """Test substitution definition consisting only of an ignored role is not reported."""
+    test_file = tmp_path / "test.rst"
+    test_file.write_text(f".. |name| replace:: {text}\n\nUse |name| here.\n")
+    init_config = config.RstcheckConfig(ignore_roles="custom-role")
+
+    result = checker.check_file(test_file, init_config)
+
+    assert not result

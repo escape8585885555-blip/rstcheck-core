@@ -9,6 +9,7 @@ import typing as t
 import docutils.nodes
 import docutils.parsers.rst.directives
 import docutils.parsers.rst.roles
+import docutils.utils
 import docutils.writers
 
 from . import _extras
@@ -28,17 +29,20 @@ class IgnoredDirective(docutils.parsers.rst.Directive):  # pragma: no cover
 
 def ignore_role(  # noqa: PLR0913, PLR0917
     name: str,  # noqa: ARG001
-    rawtext: str,  # noqa: ARG001
-    text: str,  # noqa: ARG001
+    rawtext: str,
+    text: str,
     lineno: int,  # noqa: ARG001
     inliner: docutils.parsers.rst.states.Inliner,  # noqa: ARG001
     options: t.Mapping[str, t.Any] | None = None,  # noqa: ARG001
     content: t.Sequence[str] | None = None,  # noqa: ARG001
-) -> tuple[
-    t.Sequence[docutils.nodes.reference], t.Sequence[docutils.nodes.reference]
-]:  # pragma: no cover
-    """Stub for unknown roles."""
-    return ([], [])
+) -> tuple[t.Sequence[docutils.nodes.reference], t.Sequence[docutils.nodes.reference]]:
+    """Stub for unknown roles.
+
+    Returns the role's text, because docutils reports a substitution definition without any content
+    as error.
+    """
+    node = docutils.nodes.inline(rawtext, docutils.utils.unescape(text))
+    return ([node], [])  # type: ignore[list-item]
 
 
 def clean_docutils_directives_and_roles_cache() -> None:  # pragma: no cover

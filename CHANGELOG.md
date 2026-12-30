@@ -19,6 +19,11 @@ NOTE: please use them in this order.
 
 [diff v1.3.2...main](https://github.com/rstcheck/rstcheck-core/compare/v1.3.2...main)
 
+### Bugfixes
+
+- Fixed substitution definitions which only consist of an ignored or sphinx role being reported as
+  empty or invalid
+
 ## [v1.3.2 (2026-08-23)](https://github.com/rstcheck/rstcheck-core/releases/v1.3.2)
 
 [diff v1.3.1...v1.3.2](https://github.com/rstcheck/rstcheck-core/compare/v1.3.1...v1.3.2)
