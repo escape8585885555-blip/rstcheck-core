@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import functools
 import pathlib
 import re
 import typing as t
+
+import docutils.parsers.rst.directives
+import docutils.parsers.rst.directives.misc
 
 from . import types
 
@@ -13,17 +17,73 @@ _INCLUDE_REGEX = re.compile(
     flags=re.MULTILINE,
 )
 
+_LITERAL_CONTEXT_REGEX = re.compile(
+    r"""
+    \.\.$                                                      # comment without text
+    | \.\.[ \t]+(?:code|code-block|sourcecode|parsed-literal)::  # literal directive
+    | (?!\.\.[ \t]+\S+::$).*::$                                # paragraph with literal block
+    """,
+    flags=re.VERBOSE,
+)
+
+
+def register_standard_include_directive() -> None:
+    """Register docutils' ``include`` directive for the standard definition files.
+
+    Sphinx's own directive needs a build environment and delegates these files to docutils anyway.
+    """
+    docutils.parsers.rst.directives.register_directive(
+        "include", docutils.parsers.rst.directives.misc.Include
+    )
+
+
+def _is_literal(source: str, match: re.Match[str]) -> bool:
+    """Check if the matched directive is only text of a literal block, code block or comment.
+
+    :param source: Source the match comes from
+    :param match: Match of an include directive
+    :return: If the directive is not interpreted
+    """
+    indent = len(match.group(1).expandtabs())
+    for line in reversed(source[: match.start()].splitlines()):
+        if indent == 0:
+            break
+        text = line.strip()
+        line_indent = len(line.expandtabs()) - len(line.expandtabs().lstrip())
+        if not text or line_indent >= indent:
+            continue
+        if _LITERAL_CONTEXT_REGEX.match(text):
+            return True
+        indent = line_indent
+    return False
+
+
+def _is_handled(source: str, match: re.Match[str]) -> bool:
+    """Check if the matched include directive is handled by this module.
+
+    :param source: Source the match comes from
+    :param match: Match of an include directive
+    :return: :py:obj:`False` for docutils' standard definition files, e.g. ``<isonum.txt>``, and
+        for directives which are not interpreted
+    """
+    path = match.group(2).strip()
+    is_standard_file = path.startswith("<") and path.endswith(">")
+    return not is_standard_file and not _is_literal(source, match)
+
 
 def strip_include_directives(source: str) -> str:
     """Strip include directives from source to prevent Sphinx AttributeError.
 
-    Replaces the directive and its options with newlines to preserve line numbers.
+    Replaces the directive and its options with newlines to preserve line numbers. Includes of
+    standard definition files and includes in literal blocks are kept.
 
     :param source: Source to remove include directives from
     :return: Cleaned source
     """
 
     def replacer(match: re.Match[str]) -> str:
+        if not _is_handled(source, match):
+            return match.group(0)
         return "\n" * match.group(0).count("\n")
 
     return _INCLUDE_REGEX.sub(replacer, source)
@@ -48,7 +108,7 @@ def yield_include_errors(
     else:
         base_dir = pathlib.Path.cwd().absolute()
 
-    for match in _INCLUDE_REGEX.finditer(source):
+    for match in filter(functools.partial(_is_handled, source), _INCLUDE_REGEX.finditer(source)):
         line_number = source[: match.start()].count("\n") + 1
         include_file_path_raw = match.group(2).strip()
         include_file_path = pathlib.Path(include_file_path_raw)
@@ -69,6 +129,8 @@ def yield_include_errors(
                 message = base_err_message + (
                     " Could not find sphinx 'source' directory. Please provide via config."
                 )
+                if ignore_messages and ignore_messages.search(message):
+                    continue
                 yield types.LintError(
                     source_origin=source_origin, line_number=line_number, message=message
                 )

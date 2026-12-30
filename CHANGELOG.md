@@ -19,6 +19,12 @@ NOTE: please use them in this order.
 
 [diff v1.3.2...main](https://github.com/rstcheck/rstcheck-core/compare/v1.3.2...main)
 
+### Bugfixes
+
+- Fixed false errors for `include` directives when sphinx is installed: standard definition files
+  like `<isonum.txt>` and includes in literal blocks are no longer reported as missing, and
+  `ignore_directives` and `ignore_messages` are respected
+
 ## [v1.3.2 (2026-08-23)](https://github.com/rstcheck/rstcheck-core/releases/v1.3.2)
 
 [diff v1.3.1...v1.3.2](https://github.com/rstcheck/rstcheck-core/compare/v1.3.1...v1.3.2)

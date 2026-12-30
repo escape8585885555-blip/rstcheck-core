@@ -368,3 +368,50 @@ class TestInlineFlowControlComments:
         assert len(result) == 1
         err_msgs = "  ".join([e["message"] for e in result])
         assert len(re.findall(r"'\(' was never closed", err_msgs)) == 1
+
+
+class TestIncludeDirective:
+    """Test handling of ``include`` directives."""
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        "source",
+        [
+            ".. include:: <isonum.txt>\n\nCopyright |copy| 2000\n",
+            "Example::\n\n   .. include:: missing.rst\n",
+            "- Example::\n\n     text\n\n     .. include:: missing.rst\n",
+            ".. code-block:: text\n\n   .. include:: missing.rst\n",
+            "..\n   .. include:: missing.rst\n",
+            ".. rstcheck: ignore-directives=include\n\n.. include:: missing.rst\n",
+        ],
+    )
+    def test_no_false_positives(source: str, tmp_path: pathlib.Path) -> None:
+        """Test valid sources with include directives are not reported."""
+        test_file = tmp_path / "test.rst"
+        test_file.write_text(source)
+
+        result = checker.check_file(test_file, config.RstcheckConfig())
+
+        assert not result
+
+    @staticmethod
+    @pytest.mark.parametrize(
+        ("source", "line_number"),
+        [
+            (".. include:: missing.rst\n", 1),
+            (".. note::\n\n   text\n\n   .. include:: missing.rst\n", 5),
+            ("Example::\n\n   text\n\n.. include:: missing.rst\n", 5),
+            (".. include:: <missing.txt>\n", 1),
+        ],
+    )
+    @pytest.mark.skipif(not _extras.SPHINX_INSTALLED, reason="Depends on sphinx extra.")
+    def test_missing_file_is_reported(
+        source: str, line_number: int, tmp_path: pathlib.Path
+    ) -> None:
+        """Test includes of missing files are still reported."""
+        test_file = tmp_path / "test.rst"
+        test_file.write_text(source)
+
+        result = checker.check_file(test_file, config.RstcheckConfig())
+
+        assert [e["line_number"] for e in result] == [line_number]

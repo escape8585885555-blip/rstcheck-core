@@ -206,9 +206,10 @@ def check_source(
     )
 
     if _extras.SPHINX_INSTALLED:
-        yield from _sphinx_workarounds.yield_include_errors(
-            source, source_origin, ignores["messages"], sphinx_source_dir=sphinx_source_dir
-        )
+        if "include" not in ignores["directives"]:
+            yield from _sphinx_workarounds.yield_include_errors(
+                source, source_origin, ignores["messages"], sphinx_source_dir=sphinx_source_dir
+            )
         source = _sphinx_workarounds.strip_include_directives(source)
 
     source = _replace_ignored_substitutions(source, ignores["substitutions"])
@@ -223,6 +224,8 @@ def check_source(
 
     if _extras.SPHINX_INSTALLED:
         _sphinx.load_sphinx_ignores()
+        if "include" not in ignores["directives"]:
+            _sphinx_workarounds.register_standard_include_directive()
 
     writer = _CheckWriter(
         source, source_origin, ignores, report_level, sphinx_source_dir=sphinx_source_dir

@@ -218,3 +218,17 @@ def test_yield_include_errors_abs_path_with_passed_sphinx_source_dir(
     )
 
     assert not result
+
+
+@pytest.mark.skipif(not _extras.SPHINX_INSTALLED, reason="Depends on sphinx extra.")
+def test_yield_include_errors_ignored_missing_source_dir(tmp_path: pathlib.Path) -> None:
+    """Test the error for a not found source directory can be ignored."""
+    result = list(
+        _sphinx_workarounds.yield_include_errors(
+            ".. include:: /missing.rst",
+            source_origin=tmp_path / "test.rst",
+            ignore_messages=re.compile("Could not find sphinx 'source' directory"),
+        )
+    )
+
+    assert not result
